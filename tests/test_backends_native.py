@@ -799,7 +799,9 @@ def test_full_timeout_502_is_terminal_not_retried(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize(("elapsed", "expected_calls"), [(0.49, 1), (0.40, 4)])
-def test_short_timeout_502_uses_exact_95_percent_boundary(tmp_path, monkeypatch, elapsed, expected_calls):
+def test_short_timeout_502_uses_exact_95_percent_boundary(
+    tmp_path, monkeypatch, elapsed, expected_calls
+):
     """D-33: the 0.95 * timeout threshold has no 1-second floor — a 0.5 s
     timeout that answers 502 after 0.49 s is terminal on the first attempt."""
     import types

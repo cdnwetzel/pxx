@@ -73,14 +73,26 @@ def test_projection_neutral_on_empty_stream():
 def test_transport_retry_reasons_reach_contributing_codes():
     """D-33: events.jsonl captured http_502 while outcome.json dropped it."""
     events = [
-        {"kind": "gate_decision", "session_id": "s1",
-         "data": {"gate": "transport_retry", "reason": "http_502", "retries_left": 2}},
-        {"kind": "gate_decision", "session_id": "s1",
-         "data": {"gate": "transport_retry", "reason": "http_502", "retries_left": 1}},
-        {"kind": "gate_decision", "session_id": "s1",
-         "data": {"gate": "transport_retry", "reason": "ReadTimeout", "retries_left": 0}},
-        {"kind": "session_end", "session_id": "s1",
-         "data": {"code": "EDIT_TIMEOUT", "summary": "stalled", "rounds": 0, "tokens": 0}},
+        {
+            "kind": "gate_decision",
+            "session_id": "s1",
+            "data": {"gate": "transport_retry", "reason": "http_502", "retries_left": 2},
+        },
+        {
+            "kind": "gate_decision",
+            "session_id": "s1",
+            "data": {"gate": "transport_retry", "reason": "http_502", "retries_left": 1},
+        },
+        {
+            "kind": "gate_decision",
+            "session_id": "s1",
+            "data": {"gate": "transport_retry", "reason": "ReadTimeout", "retries_left": 0},
+        },
+        {
+            "kind": "session_end",
+            "session_id": "s1",
+            "data": {"code": "EDIT_TIMEOUT", "summary": "stalled", "rounds": 0, "tokens": 0},
+        },
     ]
     projected = project_outcome(events, "s1")
     assert projected.code is TerminalCode.EDIT_TIMEOUT
@@ -91,10 +103,16 @@ def test_transport_retry_reasons_reach_contributing_codes():
 def test_retry_only_transport_events_never_overwrite_terminal_code(retry_after_end):
     """A retry-only stream with no session_end degrades to MODEL_UNAVAILABLE;
     a retry event trailing session_end never clobbers the parsed TerminalCode."""
-    retry = {"kind": "gate_decision", "session_id": "s1",
-             "data": {"gate": "transport_retry", "reason": "http_502", "retries_left": 1}}
-    end = {"kind": "session_end", "session_id": "s1",
-           "data": {"code": "COMPLETED", "summary": "recovered", "rounds": 1, "tokens": 5}}
+    retry = {
+        "kind": "gate_decision",
+        "session_id": "s1",
+        "data": {"gate": "transport_retry", "reason": "http_502", "retries_left": 1},
+    }
+    end = {
+        "kind": "session_end",
+        "session_id": "s1",
+        "data": {"code": "COMPLETED", "summary": "recovered", "rounds": 1, "tokens": 5},
+    }
     if retry_after_end:
         projected = project_outcome([end, retry], "s1")
         assert projected.code is TerminalCode.COMPLETED

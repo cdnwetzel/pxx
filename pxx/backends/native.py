@@ -435,7 +435,7 @@ class NativeBackend:
                 if resp.status_code == 502 and req_elapsed >= self._timeout * 0.95:
                     raise BackendError(
                         f"upstream HTTP 502 after full timeout ({req_elapsed:.1f}s of "
-                        f"{self._timeout:.0f}s) on {model.endpoint} — hung upstream, not retried"
+                        f"{self._timeout:g}s) on {model.endpoint} — hung upstream, not retried"
                     )
             if resp.status_code in TRANSIENT_STATUSES and transient_left > 0:
                 # 502/503/504 from the serving layer (a router timeout, a

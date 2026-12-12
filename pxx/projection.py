@@ -83,9 +83,9 @@ def project_outcome(events: Iterable[Event | dict[str, Any]], session_id: str = 
             elif gate == "transport_retry":
                 # D-33: the transport cause was captured in events.jsonl and
                 # then discarded from outcome.json's contributing_codes.
-                code = str(data.get("reason") or "").upper()
-                if code and code not in contributing:
-                    contributing.append(code)
+                transport_code = str(data.get("reason") or "").upper()
+                if transport_code and transport_code not in contributing:
+                    contributing.append(transport_code)
         elif kind == "observation" and data.get("findings_by_severity"):
             findings_by_severity = dict(data["findings_by_severity"])
 

@@ -432,7 +432,7 @@ class NativeBackend:
                 #    upstream; attempts 2 and 3 would only burn the wall clock
                 #    (600 s x 3 + backoff > 1800 s budget).
                 req_elapsed = time.monotonic() - req_started
-                if resp.status_code == 502 and req_elapsed >= max(1.0, self._timeout * 0.95):
+                if resp.status_code == 502 and req_elapsed >= self._timeout * 0.95:
                     raise BackendError(
                         f"upstream HTTP 502 after full timeout ({req_elapsed:.1f}s of "
                         f"{self._timeout:.0f}s) on {model.endpoint} — hung upstream, not retried"

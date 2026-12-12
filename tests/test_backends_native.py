@@ -798,6 +798,37 @@ def test_full_timeout_502_is_terminal_not_retried(tmp_path, monkeypatch):
     assert calls["n"] == 1
 
 
+@pytest.mark.parametrize(("elapsed", "expected_calls"), [(0.49, 1), (0.40, 4)])
+def test_short_timeout_502_uses_exact_95_percent_boundary(tmp_path, monkeypatch, elapsed, expected_calls):
+    """D-33: the 0.95 * timeout threshold has no 1-second floor — a 0.5 s
+    timeout that answers 502 after 0.49 s is terminal on the first attempt."""
+    import types
+
+    from pxx.backends import native as nmod
+
+    monkeypatch.setattr(nmod, "TRANSIENT_BACKOFF_S", 0.0)
+    clock = {"t": 100.0}
+
+    def _monotonic():
+        t = clock["t"]
+        clock["t"] += elapsed
+        return t
+
+    monkeypatch.setattr(nmod, "time", types.SimpleNamespace(monotonic=_monotonic))
+    calls = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        return httpx.Response(502, text="bad gateway")
+
+    backend = nmod.NativeBackend(
+        client=httpx.AsyncClient(transport=httpx.MockTransport(handler)), timeout=0.5
+    )
+    with pytest.raises(BackendError):
+        asyncio.run(backend.run("task", make_ctx(tmp_path)))
+    assert calls["n"] == expected_calls
+
+
 def test_500_is_not_transient(tmp_path, monkeypatch):
     from pxx.backends import native as nmod
 

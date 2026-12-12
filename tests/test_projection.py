@@ -83,3 +83,17 @@ def test_transport_retry_reasons_reach_contributing_codes():
     projected = project_outcome(events, "s1")
     assert projected.code is TerminalCode.EDIT_TIMEOUT
     assert projected.contributing_codes == ("HTTP_502", "READTIMEOUT")
+
+
+def test_retry_only_transport_events_never_overwrite_terminal_code():
+    """A retry-only or incomplete stream keeps its TerminalCode enum; the
+    transport reason belongs in contributing_codes, never in outcome.code."""
+    events = [
+        {"kind": "gate_decision", "session_id": "s1",
+         "data": {"gate": "transport_retry", "reason": "http_502", "retries_left": 1}},
+        {"kind": "session_end", "session_id": "s1",
+         "data": {"code": "COMPLETED", "summary": "recovered", "rounds": 1, "tokens": 5}},
+    ]
+    projected = project_outcome(events, "s1")
+    assert projected.code is TerminalCode.COMPLETED
+    assert projected.contributing_codes == ("HTTP_502",)

@@ -20,6 +20,7 @@ import hashlib
 import json
 import logging
 import re
+import time
 from importlib.resources import files
 from typing import Any, ClassVar
 
@@ -375,6 +376,7 @@ class NativeBackend:
                 },
                 session_id=ctx.session_id,
             )
+            req_started = time.monotonic()
             try:
                 resp = await client.post(
                     f"{model.endpoint}/v1/chat/completions", json=payload, headers=headers
@@ -416,6 +418,25 @@ class NativeBackend:
                 raise BackendError(
                     f"all endpoints unreachable (last: {model.endpoint}): {exc}"
                 ) from exc
+            if resp.status_code in TRANSIENT_STATUSES:
+                # D-33: two transport answers are terminal, never retryable.
+                # 1. A 503 "no healthy upstreams" is the router's breaker
+                #    saying no upstream exists — T-0080 retried that for
+                #    1272.6 s inside a single slot.
+                if resp.status_code == 503 and "no healthy upstream" in resp.text.casefold():
+                    raise BackendError(
+                        f"no healthy upstream for {model.model} on {model.endpoint} "
+                        f"(HTTP 503 — terminal, not retried): {resp.text[:200]}"
+                    )
+                # 2. A 502 that consumed the whole forward timeout is a hung
+                #    upstream; attempts 2 and 3 would only burn the wall clock
+                #    (600 s x 3 + backoff > 1800 s budget).
+                req_elapsed = time.monotonic() - req_started
+                if resp.status_code == 502 and req_elapsed >= max(1.0, self._timeout * 0.95):
+                    raise BackendError(
+                        f"upstream HTTP 502 after full timeout ({req_elapsed:.1f}s of "
+                        f"{self._timeout:.0f}s) on {model.endpoint} — hung upstream, not retried"
+                    )
             if resp.status_code in TRANSIENT_STATUSES and transient_left > 0:
                 # 502/503/504 from the serving layer (a router timeout, a
                 # restarting upstream) is transport, not a model verdict.

@@ -66,3 +66,20 @@ def test_projection_neutral_on_empty_stream():
     projected = project_outcome([])
     assert projected.code is TerminalCode.MODEL_UNAVAILABLE
     assert projected.rounds == 0
+
+
+def test_transport_retry_reasons_reach_contributing_codes():
+    """D-33: events.jsonl captured http_502 while outcome.json dropped it."""
+    events = [
+        {"kind": "gate_decision", "session_id": "s1",
+         "data": {"gate": "transport_retry", "reason": "http_502", "retries_left": 2}},
+        {"kind": "gate_decision", "session_id": "s1",
+         "data": {"gate": "transport_retry", "reason": "http_502", "retries_left": 1}},
+        {"kind": "gate_decision", "session_id": "s1",
+         "data": {"gate": "transport_retry", "reason": "ReadTimeout", "retries_left": 0}},
+        {"kind": "session_end", "session_id": "s1",
+         "data": {"code": "EDIT_TIMEOUT", "summary": "stalled", "rounds": 0, "tokens": 0}},
+    ]
+    projected = project_outcome(events, "s1")
+    assert projected.code is TerminalCode.EDIT_TIMEOUT
+    assert projected.contributing_codes == ("HTTP_502", "READTIMEOUT")

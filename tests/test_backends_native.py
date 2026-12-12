@@ -751,6 +751,53 @@ def test_persistent_502_still_raises_after_bounded_retries(tmp_path, monkeypatch
     assert calls["n"] == nmod.TRANSIENT_RETRIES + 1
 
 
+def test_503_no_healthy_upstreams_is_terminal_not_retried(tmp_path, monkeypatch):
+    """D-33 / T-0080: a router 503 'no healthy upstreams' is an answer, not a
+    transient hiccup — retrying it burned 1272.6 s of the only executor slot."""
+    from pxx.backends import native as nmod
+
+    monkeypatch.setattr(nmod, "TRANSIENT_BACKOFF_S", 0.0)
+    calls = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        return httpx.Response(503, json={"error": "no healthy upstreams for model 'Nemotron-3.5'"})
+
+    with pytest.raises(BackendError, match="no healthy upstream"):
+        asyncio.run(make_backend(handler).run("task", make_ctx(tmp_path)))
+    assert calls["n"] == 1
+
+
+def test_full_timeout_502_is_terminal_not_retried(tmp_path, monkeypatch):
+    """D-33: a 502 that consumed the whole forward timeout is a hung upstream;
+    retrying it 3x inside an 1800 s wall budget is guaranteed to fail."""
+    import types
+
+    from pxx.backends import native as nmod
+
+    monkeypatch.setattr(nmod, "TRANSIENT_BACKOFF_S", 0.0)
+    clock = {"t": 100.0}
+
+    def _monotonic():
+        t = clock["t"]
+        clock["t"] += 600.0
+        return t
+
+    monkeypatch.setattr(nmod, "time", types.SimpleNamespace(monotonic=_monotonic))
+    calls = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        return httpx.Response(502, json={"error": "upstream forward failed: timeout"})
+
+    backend = nmod.NativeBackend(
+        client=httpx.AsyncClient(transport=httpx.MockTransport(handler)), timeout=300.0
+    )
+    with pytest.raises(BackendError, match="after full timeout"):
+        asyncio.run(backend.run("task", make_ctx(tmp_path)))
+    assert calls["n"] == 1
+
+
 def test_500_is_not_transient(tmp_path, monkeypatch):
     from pxx.backends import native as nmod
 

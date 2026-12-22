@@ -8,8 +8,9 @@ release history in `CHANGELOG.md`. This file says only where things stand._
 - `v2` is at `bc6f8ee`; the latest release is **2.9.3** (tag and PyPI).
 - `docs/ROADMAP-FLEET.md` is a new plan covering proof-carrying changes, fleet
   lanes and a two-board reflex. All 22 items are scored. **Nothing is built.**
-- **Next action:** PC1, the replay trial on pxx's own past fixes. Build the case
-  list and lock the 20 held-out cases before writing any instructions.
+- **Next action:** PC1, the replay trial on pxx's own past fixes. A screen found 22
+  clean cases and 16 to recheck; the hashes are in the plan's appendix. Settle 30
+  and lock 20 before writing any instructions. The local reviewer model decides it.
 - **Waiting on the owner:** a go-ahead for PC1, plus H1 to H4 (disk space, wiring,
   second board, node access).
 - Four small gaps in `v2` are described there with fixes (P1 to P4). None is fixed.

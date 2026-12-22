@@ -5,6 +5,10 @@
 > history is preserved in git at this path before this commit. For the v2
 > architecture contracts see `DESIGN.md` and `DESIGN-ROADMAP.md`.
 
+> **Parked plan (2026-12-22):** proof-carrying changes, fleet lanes and a
+> two-board reflex are planned and scored in [`ROADMAP-FLEET.md`](ROADMAP-FLEET.md).
+> Top priority there: **PC1, the replay trial** (3.82). Nothing in it is built yet.
+
 ## Partnership / grant readiness — the bar (2026-08-02)
 
 North star: pxx should be evaluable by a top-tier compute program (e.g. the
